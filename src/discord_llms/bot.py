@@ -178,14 +178,16 @@ class DocsBot(discord.Client):
         # Map language to file extension
         extensions: dict[str, str] = {
             "python": "py",
-            "lua": "lua",
-            "bash": "sh",
+            "javascript": "js",
+            "typescript": "ts",
+            "c++": "cpp",
+            "c#": "cs",
             "": "txt",
         }
 
         # Parse content into segments: text and code blocks
         # Pattern matches: ```language\ncode\n```
-        code_pattern: str = r"```(\w+)?\n(.*?)\n```"
+        code_pattern: str = r"```([a-zA-Z0-9+#\-_.]*)\n(.*?)\n```"
 
         segments: list[MessageSegment] = []
         last_end: int = 0
@@ -199,6 +201,9 @@ class DocsBot(discord.Client):
 
             # Add code block
             language: str = match.group(1) or ""
+            language = (
+                language.lower().strip()
+            )  # Normalize: lowercase and remove whitespace
             code_content: str = match.group(2)
             segments.append(("code", language, code_content))
             last_end = match.end()
@@ -267,7 +272,17 @@ class DocsBot(discord.Client):
                 # Check if code block is too large
                 if len(code) > code_size_threshold:
                     # Send as file attachment
-                    ext: str = extensions.get(language, "txt")
+                    # Use mapped extension, or sanitize language identifier, or default to txt
+                    ext: str = extensions.get(
+                        language,
+                        language
+                        if language
+                        and language.replace("-", "")
+                        .replace("_", "")
+                        .replace(".", "")
+                        .isalnum()
+                        else "txt",
+                    )
                     file_content: io.BytesIO = io.BytesIO(code.encode("utf-8"))
                     await channel.send(
                         "Code block too large, sending as file:",

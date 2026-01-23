@@ -514,3 +514,60 @@ async def test_send_long_message_large_code_as_file(
     assert file_call is not None, "Expected a file attachment to be sent"
     assert "Code block too large" in file_call.args[0]
     assert file_call.kwargs["file"].filename == "code.py"
+
+
+async def test_send_long_message_special_char_languages(
+    test_config: Config,
+    mock_channel: MagicMock,
+) -> None:
+    """Test that languages with special characters are handled properly."""
+    bot = DocsBot(test_config)
+
+    content = """Here's some C++ code:
+
+```c++
+class MyClass {
+public:
+    void method() {}
+};
+```
+
+And some C# code:
+
+```c#
+public class MyClass {
+    public void Method() {}
+}
+```
+
+And F# code:
+
+```f#
+let factorial n =
+    if n <= 1 then 1
+    else n * factorial (n - 1)
+```
+
+And TypeScript React:
+
+```typescript-react
+const Component: React.FC = () => {
+    return <div>Hello</div>;
+}
+```"""
+
+    await bot._send_long_message(mock_channel, content)
+
+    # Should have sent at least 4 messages (one for each code block)
+    # Could be more if there are text segments between blocks
+    assert mock_channel.send.call_count >= 4
+
+    # Verify code blocks were preserved with proper formatting
+    calls = mock_channel.send.call_args_list
+    code_blocks = [call[0][0] for call in calls if call[0][0].startswith("```")]
+
+    # Check that language identifiers are preserved
+    assert any("c++" in block for block in code_blocks)
+    assert any("c#" in block for block in code_blocks)
+    assert any("f#" in block for block in code_blocks)
+    assert any("typescript-react" in block for block in code_blocks)
