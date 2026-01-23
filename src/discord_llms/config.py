@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 def expand_env_vars(value: str) -> str:
@@ -25,6 +25,18 @@ class BotConfig(BaseModel):
     name: str
     token: str
 
+    @field_validator("token")
+    @classmethod
+    def validate_token(cls, v: str) -> str:
+        """Validate that token doesn't contain unexpanded environment variables."""
+        if re.match(r"\$\{[^}]+\}", v):
+            msg = (
+                f"Discord bot token contains unexpanded environment variable: {v}. "
+                "Please ensure the environment variable is set."
+            )
+            raise ValueError(msg)
+        return v
+
 
 class DocConfig(BaseModel):
     """Documentation configuration."""
@@ -42,6 +54,18 @@ class ModelConfig(BaseModel):
     api_key: str
     max_tokens: int = 4096
     temperature: float = 0.7
+
+    @field_validator("api_key")
+    @classmethod
+    def validate_api_key(cls, v: str) -> str:
+        """Validate that api_key doesn't contain unexpanded environment variables."""
+        if re.match(r"\$\{[^}]+\}", v):
+            msg = (
+                f"API key contains unexpanded environment variable: {v}. "
+                "Please ensure the environment variable is set."
+            )
+            raise ValueError(msg)
+        return v
 
 
 class Config(BaseModel):
