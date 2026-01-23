@@ -1,6 +1,7 @@
 """Configuration loading and validation."""
 
 from pathlib import Path
+from typing import Any
 
 import yaml
 from pydantic import BaseModel
@@ -43,10 +44,10 @@ class Config(BaseModel):
 def load_config(path: Path) -> Config:
     """Load configuration from a YAML file."""
     with path.open() as f:
-        data = yaml.safe_load(f)
+        data: dict[str, Any] = yaml.safe_load(f)
 
     # Transform docs list format from YAML
-    docs = []
+    docs: list[DocConfig] = []
     for doc in data.get("docs", []):
         if isinstance(doc, dict):
             for name, details in doc.items():

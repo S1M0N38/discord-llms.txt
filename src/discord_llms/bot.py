@@ -9,6 +9,7 @@ from discord.ext import commands
 
 from discord_llms.config import Config
 from discord_llms.llm import LLMClient
+from discord_llms.types import MessageSegment, ThreadContext
 
 logger = logging.getLogger("discord_llms")
 
@@ -22,11 +23,10 @@ class DocsBot(discord.Client):
         intents.guilds = True
         super().__init__(intents=intents)
 
-        self.config = config
-        self.llm = LLMClient(config)
+        self.config: Config = config
+        self.llm: LLMClient = LLMClient(config)
         # Track active threads and their conversation history
-        # thread_id -> {"docs": dict[str, str], "messages": list[dict]}
-        self.thread_contexts: dict[int, dict] = {}
+        self.thread_contexts: dict[int, ThreadContext] = {}
 
     async def close(self) -> None:
         """Close the bot and cleanup resources."""
@@ -67,7 +67,7 @@ class DocsBot(discord.Client):
     async def _handle_mention(self, message: discord.Message) -> None:
         """Handle when the bot is mentioned in a channel."""
         # Remove the mention from the message content
-        content = message.content
+        content: str = message.content
         for mention in message.mentions:
             content = content.replace(f"<@{mention.id}>", "").strip()
             content = content.replace(f"<@!{mention.id}>", "").strip()
@@ -79,13 +79,15 @@ class DocsBot(discord.Client):
             return
 
         # Create a thread for this conversation
-        thread = await message.create_thread(
+        thread: discord.Thread = await message.create_thread(
             name=f"Q: {content[:50]}..." if len(content) > 50 else f"Q: {content}",
             auto_archive_duration=60,
         )
 
         # Send initial thinking message
-        thinking_msg = await thread.send("Let me find the relevant documentation...")
+        thinking_msg: discord.Message = await thread.send(
+            "Let me find the relevant documentation..."
+        )
 
         # Use LLM to select relevant docs
         selected_doc_names = await self.llm.select_docs(content)
@@ -106,7 +108,7 @@ class DocsBot(discord.Client):
             return
 
         # Update thinking message
-        doc_list = ", ".join(docs_content.keys())
+        doc_list: str = ", ".join(docs_content.keys())
         await thinking_msg.edit(
             content=f"Found relevant docs: **{doc_list}**\n\nGenerating answer..."
         )
@@ -136,13 +138,13 @@ class DocsBot(discord.Client):
 
     async def _handle_thread_message(self, message: discord.Message) -> None:
         """Handle a message in an active thread."""
-        thread = message.channel
-        context = self.thread_contexts.get(thread.id)
+        thread: discord.Thread = message.channel  # type: ignore[assignment]
+        context: ThreadContext | None = self.thread_contexts.get(thread.id)
 
         if not context:
             return
 
-        content = message.content
+        content: str = message.content
 
         # Add user message to history
         context["messages"].append({"role": "user", "content": content})
@@ -170,29 +172,34 @@ class DocsBot(discord.Client):
         Large code blocks (>1800 chars) are sent as file attachments.
         """
 
-        max_length = 2000
-        code_size_threshold = 1800  # Send as file if larger
+        max_length: int = 2000
+        code_size_threshold: int = 1800  # Send as file if larger
 
         # Map language to file extension
-        extensions = {"python": "py", "lua": "lua", "bash": "sh", "": "txt"}
+        extensions: dict[str, str] = {
+            "python": "py",
+            "lua": "lua",
+            "bash": "sh",
+            "": "txt",
+        }
 
         # Parse content into segments: text and code blocks
         # Pattern matches: ```language\ncode\n```
-        code_pattern = r"```(\w+)?\n(.*?)\n```"
+        code_pattern: str = r"```(\w+)?\n(.*?)\n```"
 
-        segments = []
-        last_end = 0
+        segments: list[MessageSegment] = []
+        last_end: int = 0
 
         for match in re.finditer(code_pattern, content, re.DOTALL):
             # Add text before this code block
             if match.start() > last_end:
-                text_content = content[last_end : match.start()].strip()
+                text_content: str = content[last_end : match.start()].strip()
                 if text_content:
                     segments.append(("text", text_content))
 
             # Add code block
-            language = match.group(1) or ""
-            code_content = match.group(2)
+            language: str = match.group(1) or ""
+            code_content: str = match.group(2)
             segments.append(("code", language, code_content))
             last_end = match.end()
 
@@ -217,9 +224,9 @@ class DocsBot(discord.Client):
                     continue
 
                 # Split long text by paragraphs
-                chunks = []
-                current_chunk = ""
-                paragraphs = text.split("\n\n")
+                chunks: list[str] = []
+                current_chunk: str = ""
+                paragraphs: list[str] = text.split("\n\n")
 
                 for para in paragraphs:
                     if len(current_chunk) + len(para) + 2 <= max_length:
@@ -232,7 +239,7 @@ class DocsBot(discord.Client):
                             chunks.append(current_chunk)
                         # Handle paragraph longer than max_length
                         if len(para) > max_length:
-                            words = para.split(" ")
+                            words: list[str] = para.split(" ")
                             current_chunk = ""
                             for word in words:
                                 if len(current_chunk) + len(word) + 1 <= max_length:
@@ -254,24 +261,24 @@ class DocsBot(discord.Client):
                     await channel.send(chunk)
 
             elif segment[0] == "code":
-                language = segment[1]
-                code = segment[2]
+                language: str = segment[1]
+                code: str = segment[2]
 
                 # Check if code block is too large
                 if len(code) > code_size_threshold:
                     # Send as file attachment
-                    ext = extensions.get(language, "txt")
-                    file_content = io.BytesIO(code.encode("utf-8"))
+                    ext: str = extensions.get(language, "txt")
+                    file_content: io.BytesIO = io.BytesIO(code.encode("utf-8"))
                     await channel.send(
                         "Code block too large, sending as file:",
                         file=discord.File(file_content, f"code.{ext}"),
                     )
                 else:
                     # Use Paginator for code block
-                    prefix = f"```{language}\n" if language else "```\n"
-                    suffix = "\n```"
+                    prefix: str = f"```{language}\n" if language else "```\n"
+                    suffix: str = "\n```"
 
-                    paginator = commands.Paginator(
+                    paginator: commands.Paginator = commands.Paginator(
                         prefix=prefix, suffix=suffix, max_size=max_length
                     )
 
