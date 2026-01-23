@@ -102,9 +102,30 @@ model:
   # IMPORTANT: Keep this secret! Never share or commit this key.
   api_key: YOUR_API_KEY_HERE
 
-  # Here you can add specific configuration supported by the model provider. For example:
-  # temperature: 0.7
-  # top_p: 0.9
-  # frequency_penalty: 0.5
-  # presence_penalty: 0.5
-  # max_tokens: 4096
+  # ==========================================================================
+  # Optional: Provider-specific parameters
+  # ==========================================================================
+  # Any additional parameters below are passed directly to the chat completions
+  # API. Available options depend on your provider and model.
+  #
+  # Common parameters (most providers):
+  #   temperature: 0.7        # Randomness (0-2)
+  #   max_tokens: 4096        # Max response length
+  #   top_p: 0.9              # Nucleus sampling (0-1)
+  #   stop: ["\n\n"]          # Stop sequences
+  #
+  # Penalty parameters:
+  #   frequency_penalty: 0.5  # Reduce repetition (-2 to 2)
+  #   presence_penalty: 0.5   # Encourage new topics (-2 to 2)
+  #   repetition_penalty: 1.1 # Alternative repetition control (0-2)
+  #
+  # Advanced sampling (not all providers):
+  #   top_k: 40               # Top-k sampling (not OpenAI)
+  #   min_p: 0.05             # Minimum probability threshold
+  #   seed: 42                # Reproducibility
+  #
+  # OpenRouter-specific:
+  #   transforms: ["middle-out"]  # Message transforms
+  #   route: "fallback"           # Fallback routing
+  #   provider:                   # Provider preferences
+  #     order: ["Anthropic"]
