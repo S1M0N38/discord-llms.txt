@@ -39,6 +39,12 @@ bot:
 # =============================================================================
 # List of documentation sources the bot can search and reference.
 # Each doc has a name, summary (describing its contents), and URL to llms.txt.
+#
+# Tips for writing good summaries:
+# - Mention supported platforms if relevant (e.g., "Python 3.8+", "Windows/Mac/Linux")
+# - List key topics covered (installation, API reference, troubleshooting, etc.)
+# - Note any scope limitations (e.g., "Does not cover deployment")
+# This helps the LLM select the right docs and ask relevant clarifying questions.
 docs:
   - anthropic-sdk:
       summary: |
