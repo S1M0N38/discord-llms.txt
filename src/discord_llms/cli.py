@@ -2,8 +2,11 @@
 
 import argparse
 import asyncio
+import logging
 import sys
 from pathlib import Path
+
+import discord
 
 from discord_llms.bot import run_bot
 from discord_llms.config import load_config
@@ -11,6 +14,10 @@ from discord_llms.config import load_config
 
 def main() -> None:
     """Main entry point for the discord-llms CLI."""
+    # Set up logging
+    discord.utils.setup_logging(level=logging.INFO)
+    logger = logging.getLogger("discord_llms")
+
     parser = argparse.ArgumentParser(
         prog="discord-llms",
         description="Discord bot that uses LLMs to help users with documentation",
@@ -26,7 +33,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if not args.config.exists():
-        print(f"Error: Config file not found: {args.config}", file=sys.stderr)
+        logger.error(f"Config file not found: {args.config}")
         print("\nTo get started:", file=sys.stderr)
         print(
             "  1. Copy the example: cp config/config.example.yaml config/config.yaml",

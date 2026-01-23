@@ -1,9 +1,13 @@
 """Discord bot implementation."""
 
+import logging
+
 import discord
 
 from discord_llms.config import Config
 from discord_llms.llm import LLMClient
+
+logger = logging.getLogger("discord_llms")
 
 
 class DocsBot(discord.Client):
@@ -29,9 +33,8 @@ class DocsBot(discord.Client):
     async def on_ready(self) -> None:
         """Called when the bot is ready."""
         if self.user:
-            print(f"Logged in as {self.user} (ID: {self.user.id})")
-        print(f"Loaded {len(self.config.docs)} documentation sources")
-        print("------")
+            logger.info(f"Logged in as {self.user} (ID: {self.user.id})")
+        logger.info(f"Loaded {len(self.config.docs)} documentation sources")
 
     async def on_message(self, message: discord.Message) -> None:
         """Handle incoming messages."""
