@@ -1,8 +1,11 @@
 """Discord bot implementation."""
 
+import io
 import logging
+import re
 
 import discord
+from discord.ext import commands
 
 from discord_llms.config import Config
 from discord_llms.llm import LLMClient
@@ -161,49 +164,122 @@ class DocsBot(discord.Client):
     async def _send_long_message(
         self, channel: discord.abc.Messageable, content: str
     ) -> None:
-        """Send a message, splitting if it exceeds Discord's limit."""
+        """Send a message, splitting if it exceeds Discord's limit.
+
+        Handles code blocks properly by using discord.py's Paginator.
+        Large code blocks (>1800 chars) are sent as file attachments.
+        """
+
         max_length = 2000
+        code_size_threshold = 1800  # Send as file if larger
 
-        if len(content) <= max_length:
-            await channel.send(content)
-            return
+        # Map language to file extension
+        extensions = {"python": "py", "lua": "lua", "bash": "sh", "": "txt"}
 
-        # Split by paragraphs first, then by sentences if needed
-        chunks = []
-        current_chunk = ""
+        # Parse content into segments: text and code blocks
+        # Pattern matches: ```language\ncode\n```
+        code_pattern = r"```(\w+)?\n(.*?)\n```"
 
-        paragraphs = content.split("\n\n")
-        for para in paragraphs:
-            if len(current_chunk) + len(para) + 2 <= max_length:
-                if current_chunk:
-                    current_chunk += "\n\n" + para
-                else:
-                    current_chunk = para
-            else:
+        segments = []
+        last_end = 0
+
+        for match in re.finditer(code_pattern, content, re.DOTALL):
+            # Add text before this code block
+            if match.start() > last_end:
+                text_content = content[last_end : match.start()].strip()
+                if text_content:
+                    segments.append(("text", text_content))
+
+            # Add code block
+            language = match.group(1) or ""
+            code_content = match.group(2)
+            segments.append(("code", language, code_content))
+            last_end = match.end()
+
+        # Add remaining text after last code block
+        if last_end < len(content):
+            text_content = content[last_end:].strip()
+            if text_content:
+                segments.append(("text", text_content))
+
+        # If no code blocks found, treat entire content as text
+        if not segments:
+            segments.append(("text", content))
+
+        # Process each segment
+        for segment in segments:
+            if segment[0] == "text":
+                text = segment[1]
+
+                # Send short text directly
+                if len(text) <= max_length:
+                    await channel.send(text)
+                    continue
+
+                # Split long text by paragraphs
+                chunks = []
+                current_chunk = ""
+                paragraphs = text.split("\n\n")
+
+                for para in paragraphs:
+                    if len(current_chunk) + len(para) + 2 <= max_length:
+                        if current_chunk:
+                            current_chunk += "\n\n" + para
+                        else:
+                            current_chunk = para
+                    else:
+                        if current_chunk:
+                            chunks.append(current_chunk)
+                        # Handle paragraph longer than max_length
+                        if len(para) > max_length:
+                            words = para.split(" ")
+                            current_chunk = ""
+                            for word in words:
+                                if len(current_chunk) + len(word) + 1 <= max_length:
+                                    if current_chunk:
+                                        current_chunk += " " + word
+                                    else:
+                                        current_chunk = word
+                                else:
+                                    if current_chunk:
+                                        chunks.append(current_chunk)
+                                    current_chunk = word
+                        else:
+                            current_chunk = para
+
                 if current_chunk:
                     chunks.append(current_chunk)
-                # Handle paragraph longer than max_length
-                if len(para) > max_length:
-                    words = para.split(" ")
-                    current_chunk = ""
-                    for word in words:
-                        if len(current_chunk) + len(word) + 1 <= max_length:
-                            if current_chunk:
-                                current_chunk += " " + word
-                            else:
-                                current_chunk = word
-                        else:
-                            if current_chunk:
-                                chunks.append(current_chunk)
-                            current_chunk = word
+
+                for chunk in chunks:
+                    await channel.send(chunk)
+
+            elif segment[0] == "code":
+                language = segment[1]
+                code = segment[2]
+
+                # Check if code block is too large
+                if len(code) > code_size_threshold:
+                    # Send as file attachment
+                    ext = extensions.get(language, "txt")
+                    file_content = io.BytesIO(code.encode("utf-8"))
+                    await channel.send(
+                        "Code block too large, sending as file:",
+                        file=discord.File(file_content, f"code.{ext}"),
+                    )
                 else:
-                    current_chunk = para
+                    # Use Paginator for code block
+                    prefix = f"```{language}\n" if language else "```\n"
+                    suffix = "\n```"
 
-        if current_chunk:
-            chunks.append(current_chunk)
+                    paginator = commands.Paginator(
+                        prefix=prefix, suffix=suffix, max_size=max_length
+                    )
 
-        for chunk in chunks:
-            await channel.send(chunk)
+                    for line in code.split("\n"):
+                        paginator.add_line(line)
+
+                    for page in paginator.pages:
+                        await channel.send(page)
 
 
 async def run_bot(config: Config) -> None:
