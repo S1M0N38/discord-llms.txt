@@ -7,6 +7,31 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, field_validator
 
+# Pattern for detecting unexpanded environment variables
+ENV_VAR_PATTERN = re.compile(r"\$\{[^}]+\}")
+
+
+def _validate_no_unexpanded_vars(value: str, field_name: str) -> str:
+    """Validate that a value doesn't contain unexpanded environment variables.
+
+    Args:
+        value: The value to validate
+        field_name: The name of the field being validated (for error message)
+
+    Returns:
+        The validated value
+
+    Raises:
+        ValueError: If the value contains unexpanded environment variables
+    """
+    if ENV_VAR_PATTERN.match(value):
+        msg = (
+            f"{field_name} contains unexpanded environment variable: {value}. "
+            "Please ensure the environment variable is set."
+        )
+        raise ValueError(msg)
+    return value
+
 
 def expand_env_vars(value: str) -> str:
     """Expand environment variables in a string."""
@@ -29,13 +54,7 @@ class BotConfig(BaseModel):
     @classmethod
     def validate_token(cls, v: str) -> str:
         """Validate that token doesn't contain unexpanded environment variables."""
-        if re.match(r"\$\{[^}]+\}", v):
-            msg = (
-                f"Discord bot token contains unexpanded environment variable: {v}. "
-                "Please ensure the environment variable is set."
-            )
-            raise ValueError(msg)
-        return v
+        return _validate_no_unexpanded_vars(v, "Discord bot token")
 
 
 class DocConfig(BaseModel):
@@ -59,13 +78,7 @@ class ModelConfig(BaseModel):
     @classmethod
     def validate_api_key(cls, v: str) -> str:
         """Validate that api_key doesn't contain unexpanded environment variables."""
-        if re.match(r"\$\{[^}]+\}", v):
-            msg = (
-                f"API key contains unexpanded environment variable: {v}. "
-                "Please ensure the environment variable is set."
-            )
-            raise ValueError(msg)
-        return v
+        return _validate_no_unexpanded_vars(v, "API key")
 
 
 class Config(BaseModel):
