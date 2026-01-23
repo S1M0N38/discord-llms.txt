@@ -74,7 +74,8 @@ class DocsBot(discord.Client):
 
         if not content:
             await message.reply(
-                "Please include a question! Mention me with your question about the documentation."
+                "Please include a question! Mention me with your question about the documentation.",
+                suppress_embeds=True,
             )
             return
 
@@ -86,7 +87,7 @@ class DocsBot(discord.Client):
 
         # Send initial thinking message
         thinking_msg: discord.Message = await thread.send(
-            "Let me find the relevant documentation..."
+            "Let me find the relevant documentation...", suppress_embeds=True
         )
 
         # Use LLM to select relevant docs
@@ -225,7 +226,7 @@ class DocsBot(discord.Client):
 
                 # Send short text directly
                 if len(text) <= max_length:
-                    await channel.send(text)
+                    await channel.send(text, suppress_embeds=True)
                     continue
 
                 # Split long text by paragraphs
@@ -263,7 +264,7 @@ class DocsBot(discord.Client):
                     chunks.append(current_chunk)
 
                 for chunk in chunks:
-                    await channel.send(chunk)
+                    await channel.send(chunk, suppress_embeds=True)
 
             elif segment[0] == "code":
                 language: str = segment[1]
@@ -287,6 +288,7 @@ class DocsBot(discord.Client):
                     await channel.send(
                         "Code block too large, sending as file:",
                         file=discord.File(file_content, f"code.{ext}"),
+                        suppress_embeds=True,
                     )
                 else:
                     # Use Paginator for code block
@@ -301,7 +303,7 @@ class DocsBot(discord.Client):
                         paginator.add_line(line)
 
                     for page in paginator.pages:
-                        await channel.send(page)
+                        await channel.send(page, suppress_embeds=True)
 
 
 async def run_bot(config: Config) -> None:
