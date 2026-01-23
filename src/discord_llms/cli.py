@@ -26,8 +26,8 @@ def main() -> None:
         "-c",
         "--config",
         type=Path,
-        default=Path("config/config.yaml"),
-        help="Path to the YAML configuration file (default: config/config.yaml)",
+        required=True,
+        help="Path to the YAML configuration file",
     )
 
     args: argparse.Namespace = parser.parse_args()
@@ -35,12 +35,9 @@ def main() -> None:
     if not args.config.exists():
         logger.error(f"Config file not found: {args.config}")
         print("\nTo get started:", file=sys.stderr)
-        print(
-            "  1. Copy the example: cp config/config.example.yaml config/config.yaml",
-            file=sys.stderr,
-        )
-        print("  2. Edit config/config.yaml with your credentials", file=sys.stderr)
-        print("  3. Run the bot: discord-llms", file=sys.stderr)
+        print("  1. Download the example config from GitHub", file=sys.stderr)
+        print("  2. Edit it with your credentials", file=sys.stderr)
+        print("  3. Run: discord-llms --config path/to/config.yaml", file=sys.stderr)
         sys.exit(1)
 
     config: Config = load_config(args.config)
