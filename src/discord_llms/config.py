@@ -11,6 +11,7 @@ class BotConfig(BaseModel):
 
     name: str
     token: str
+    channels: list[int]  # Empty list = all channels allowed
 
 
 class DocConfig(BaseModel):

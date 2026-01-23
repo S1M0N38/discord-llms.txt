@@ -13,6 +13,7 @@ def test_load_config():
 bot:
   name: test-bot
   token: test-token
+  channels: []
 
 docs:
   - test-doc:
@@ -32,6 +33,7 @@ model:
 
         assert config.bot.name == "test-bot"
         assert config.bot.token == "test-token"
+        assert config.bot.channels == []
         assert len(config.docs) == 1
         assert config.docs[0].name == "test-doc"
         assert config.docs[0].summary == "Test documentation summary"
@@ -39,5 +41,39 @@ model:
         assert config.model.name == "test-model"
         assert config.model.api_key == "test-key"
         assert config.model.base_url == "https://openrouter.ai/api/v1"
+
+    os.unlink(f.name)
+
+
+def test_load_config_with_channels():
+    """Test loading configuration with specific channel IDs."""
+    config_content = """
+bot:
+  name: test-bot
+  token: test-token
+  channels:
+    - 1234567890123456789
+    - 9876543210987654321
+
+docs:
+  - test-doc:
+      summary: Test documentation summary
+      url: https://example.com/docs.txt
+
+model:
+  name: test-model
+  api_key: test-key
+"""
+
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
+        f.write(config_content)
+        f.flush()
+
+        config = load_config(Path(f.name))
+
+        assert config.bot.name == "test-bot"
+        assert config.bot.token == "test-token"
+        assert config.bot.channels == [1234567890123456789, 9876543210987654321]
+        assert len(config.bot.channels) == 2
 
     os.unlink(f.name)
