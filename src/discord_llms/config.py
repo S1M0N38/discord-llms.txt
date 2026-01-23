@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class BotConfig(BaseModel):
@@ -24,13 +24,18 @@ class DocConfig(BaseModel):
 
 
 class ModelConfig(BaseModel):
-    """LLM model configuration."""
+    """LLM model configuration.
+
+    Required fields: base_url, name, api_key
+    Any additional fields (temperature, max_tokens, etc.) are passed through
+    to the chat completions API call.
+    """
+
+    model_config = ConfigDict(extra="allow")
 
     base_url: str = "https://openrouter.ai/api/v1"
     name: str
     api_key: str
-    max_tokens: int = 4096
-    temperature: float = 0.7
 
 
 class Config(BaseModel):
