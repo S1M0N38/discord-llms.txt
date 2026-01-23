@@ -1,12 +1,12 @@
 # Discord LLMs Bot Configuration
 #
 # This file is a template for your bot configuration. To use it:
-#   1. Copy this file: cp config/config.example.yaml config/config.yaml
-#   2. Edit config/config.yaml with your actual credentials
+#   1. Download this file as config.yaml (see README for curl/PowerShell commands)
+#   2. Edit config.yaml with your actual credentials
 #   3. Run the bot: discord-llms
 #
-# SECURITY: Never commit config/config.yaml to version control!
-# It contains secrets and is automatically gitignored.
+# SECURITY: Never commit config.yaml with real credentials to version control!
+# Keep your bot token and API key secret.
 
 # =============================================================================
 # Discord Bot Settings
@@ -73,7 +73,6 @@ model:
   # Examples by provider:
   #   OpenRouter:   https://openrouter.ai/api/v1
   #   OpenAI:       https://api.openai.com/v1
-  #   Anthropic:    https://api.anthropic.com/v1
   #   Azure OpenAI: https://YOUR_RESOURCE.openai.azure.com/openai/deployments/YOUR_DEPLOYMENT
   #   Ollama:       http://localhost:11434/v1
   #   LM Studio:    http://localhost:1234/v1
@@ -86,7 +85,6 @@ model:
   # Examples by provider:
   #   OpenRouter:   anthropic/claude-sonnet-4
   #   OpenAI:       gpt-4-turbo
-  #   Anthropic:    claude-3-5-sonnet-20241022
   #   Ollama:       llama3.2
   #   Together AI:  meta-llama/Llama-3-70b-chat-hf
   #   Groq:         llama-3.1-70b-versatile
@@ -96,7 +94,6 @@ model:
   # Get your API key from your provider's dashboard:
   #   OpenRouter:  https://openrouter.ai/settings/keys
   #   OpenAI:      https://platform.openai.com/api-keys
-  #   Anthropic:   https://console.anthropic.com/settings/keys
   #   Together AI: https://api.together.xyz/settings/api-keys
   #   Groq:        https://console.groq.com/keys
   # IMPORTANT: Keep this secret! Never share or commit this key.
