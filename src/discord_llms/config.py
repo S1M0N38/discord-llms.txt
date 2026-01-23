@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class BotConfig(BaseModel):
@@ -21,6 +21,14 @@ class DocConfig(BaseModel):
     name: str
     summary: str
     url: str
+
+    @field_validator("url")
+    @classmethod
+    def url_must_be_valid(cls, v: str) -> str:
+        """Validate that url is a valid HTTP/HTTPS URL."""
+        if not v or not v.startswith(("http://", "https://")):
+            raise ValueError("url must be a valid HTTP/HTTPS URL")
+        return v
 
 
 class ModelConfig(BaseModel):
@@ -64,8 +72,6 @@ def load_config(path: Path) -> Config:
                             url=details.get("url", ""),
                         )
                     )
-                else:
-                    docs.append(DocConfig(name=name, summary=str(details), url=""))
 
     return Config(
         bot=BotConfig(**data.get("bot", {})),
