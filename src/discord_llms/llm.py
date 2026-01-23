@@ -69,15 +69,25 @@ class LLMClient:
         await self.openai_client.close()
         await self.http_client.aclose()
 
-    def _get_system_prompt_for_doc_selection(self) -> str:
-        """Get the system prompt for document selection."""
-        template = _jinja_env.get_template("doc_selection.md.jinja")
-        return template.render(docs=self.config.docs)
+    def _get_doc_selection_prompts(self) -> tuple[str, str]:
+        """Get the system prompt and assistant prefill for document selection."""
+        system_template = _jinja_env.get_template("system_doc_selection.md.jinja")
+        assistant_template = _jinja_env.get_template("assistant_doc_selection.md.jinja")
+        return (
+            system_template.render(),
+            assistant_template.render(docs=self.config.docs),
+        )
 
-    def _get_system_prompt_for_answering(self, docs_content: dict[str, str]) -> str:
-        """Get the system prompt for answering with loaded docs."""
-        template = _jinja_env.get_template("answer_question.md.jinja")
-        return template.render(docs_content=docs_content)
+    def _get_answering_prompts(self, docs_content: dict[str, str]) -> tuple[str, str]:
+        """Get the system prompt and assistant prefill for answering."""
+        system_template = _jinja_env.get_template("system_answer_question.md.jinja")
+        assistant_template = _jinja_env.get_template(
+            "assistant_answer_question.md.jinja"
+        )
+        return (
+            system_template.render(),
+            assistant_template.render(docs_content=docs_content),
+        )
 
     async def _call_api(
         self,
@@ -101,8 +111,11 @@ class LLMClient:
 
     async def select_docs(self, user_question: str) -> list[str]:
         """Use the LLM to select relevant docs for the user's question."""
+        system_prompt, assistant_prefill = self._get_doc_selection_prompts()
+
         messages: list[ChatMessage] = [
-            {"role": "system", "content": self._get_system_prompt_for_doc_selection()},
+            {"role": "system", "content": system_prompt},
+            {"role": "assistant", "content": assistant_prefill},
             {"role": "user", "content": user_question},
         ]
 
@@ -126,10 +139,11 @@ class LLMClient:
         docs_content: dict[str, str],
     ) -> LLMResponse:
         """Answer a question with the loaded documentation context."""
-        system_prompt = self._get_system_prompt_for_answering(docs_content)
+        system_prompt, assistant_prefill = self._get_answering_prompts(docs_content)
 
         api_messages: list[ChatMessage] = [
             {"role": "system", "content": system_prompt},
+            {"role": "assistant", "content": assistant_prefill},
             *messages,
         ]
 
