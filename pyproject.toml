@@ -3,9 +3,9 @@ build-backend = "hatchling.build"
 requires = [ "hatchling" ]
 
 [project]
-name = "template-python"
-version = "0.4.0"
-description = "Add your description here"
+name = "discord-llms"
+version = "0.1.0"
+description = "Discord bot that uses LLMs to help users with documentation"
 readme = "README.md"
 authors = [ { name = "S1M0N38", email = "bertolottosimone@gmail.com" } ]
 requires-python = ">=3.13"
@@ -16,12 +16,17 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
 ]
 
-dependencies = [  ]
-urls.Changelog = "https://github.com/S1M0N38/template-python/blob/main/CHANGELOG.md"
-urls.Homepage = "https://github.com/S1M0N38/template-python"
-urls.Issues = "https://github.com/S1M0N38/template-python/issues"
-urls.Repository = "https://github.com/S1M0N38/template-python"
-scripts.template-python = "template_python:main"
+dependencies = [
+  "discord-py>=2.4",
+  "httpx>=0.28",
+  "pydantic>=2.10",
+  "pyyaml>=6",
+]
+urls.Changelog = "https://github.com/S1M0N38/discord-llms.txt/blob/main/CHANGELOG.md"
+urls.Homepage = "https://github.com/S1M0N38/discord-llms.txt"
+urls.Issues = "https://github.com/S1M0N38/discord-llms.txt/issues"
+urls.Repository = "https://github.com/S1M0N38/discord-llms.txt"
+scripts.discord-llms = "discord_llms:main"
 
 [dependency-groups]
 dev = [
@@ -38,6 +43,9 @@ dev = [
   "ty>=0.0.12",
 ]
 test = [ "pytest>=9.0.2" ]
+
+[tool.hatch.build.targets.wheel]
+packages = [ "src/discord_llms" ]
 
 [tool.ruff]
 lint.extend-select = [ "I" ]
