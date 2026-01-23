@@ -47,6 +47,10 @@ dev = [
 test = [
   "openai-responses>=0.13.1",
   "pytest>=9.0.2",
+  "pytest-asyncio>=1.3",
+  "pytest-cov>=6",
+  "pytest-httpx>=0.35",
+  "respx>=0.22",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -59,6 +63,25 @@ lint.task-tags = [ "FIX", "HACK", "NOTE", "PERF", "TEST", "TODO", "WARN" ]
 [tool.pytest.ini_options]
 testpaths = [ "tests" ]
 markers = [ "dev: marks tests that are currently developed" ]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+source = [ "src/discord_llms" ]
+omit = [ "*/tests/*" ]
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
+fail_under = 90
+exclude_lines = [
+  "pragma: no cover",
+  "if __name__ == .__main__.:",
+  "raise NotImplementedError",
+]
+
+[tool.coverage.html]
+directory = "htmlcov"
 
 [tool.commitizen]
 name = "cz_conventional_commits"
