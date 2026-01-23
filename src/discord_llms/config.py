@@ -35,13 +35,13 @@ def _validate_no_unexpanded_vars(value: str, field_name: str) -> str:
 
 def expand_env_vars(value: str) -> str:
     """Expand environment variables in a string."""
-    pattern = re.compile(r"\$\{([^}]+)\}")
 
     def replace(match: re.Match[str]) -> str:
+        # Extract the environment variable name (group 1 from the pattern)
         env_var = match.group(1)
         return os.environ.get(env_var, match.group(0))
 
-    return pattern.sub(replace, value)
+    return re.sub(r"\$\{([^}]+)\}", replace, value)
 
 
 class BotConfig(BaseModel):
