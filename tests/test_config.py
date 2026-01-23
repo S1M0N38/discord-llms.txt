@@ -4,10 +4,10 @@ import os
 import tempfile
 from pathlib import Path
 
-from discord_llms.config import load_config
+from discord_llms.config import Config, load_config
 
 
-def test_load_config():
+def test_load_config() -> None:
     """Test loading configuration from YAML."""
     config_content = """
 bot:
@@ -29,7 +29,7 @@ model:
         f.write(config_content)
         f.flush()
 
-        config = load_config(Path(f.name))
+        config: Config = load_config(Path(f.name))
 
         assert config.bot.name == "test-bot"
         assert config.bot.token == "test-token"
@@ -45,7 +45,7 @@ model:
     os.unlink(f.name)
 
 
-def test_load_config_with_channels():
+def test_load_config_with_channels() -> None:
     """Test loading configuration with specific channel IDs."""
     config_content = """
 bot:
@@ -69,7 +69,7 @@ model:
         f.write(config_content)
         f.flush()
 
-        config = load_config(Path(f.name))
+        config: Config = load_config(Path(f.name))
 
         assert config.bot.name == "test-bot"
         assert config.bot.token == "test-token"

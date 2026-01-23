@@ -2,10 +2,12 @@
 
 import json
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 
 from discord_llms.config import Config, DocConfig
+from discord_llms.types import ChatMessage
 
 SELECT_DOCS_TOOL = {
     "type": "function",
@@ -33,15 +35,15 @@ class LLMResponse:
 
     content: str
     thinking: str | None = None
-    tool_call: dict | None = None
+    tool_call: dict[str, Any] | None = None
 
 
 class LLMClient:
     """Client for interacting with the LLM via OpenRouter API."""
 
     def __init__(self, config: Config) -> None:
-        self.config = config
-        self.http_client = httpx.AsyncClient(timeout=120.0)
+        self.config: Config = config
+        self.http_client: httpx.AsyncClient = httpx.AsyncClient(timeout=120.0)
 
     async def close(self) -> None:
         """Close the HTTP client."""
@@ -49,7 +51,7 @@ class LLMClient:
 
     def _build_docs_context(self) -> str:
         """Build the documentation context for the system prompt."""
-        parts = ["Here are some docs that user can ask about:\n"]
+        parts: list[str] = ["Here are some docs that user can ask about:\n"]
         for i, doc in enumerate(self.config.docs, 1):
             parts.append(f"""<docs-{i}>
   <docs-name>{doc.name}</docs-name>
@@ -73,7 +75,7 @@ Always use the select_docs tool to indicate which documentation to load."""
 
     def _get_system_prompt_for_answering(self, docs_content: dict[str, str]) -> str:
         """Get the system prompt for answering with loaded docs."""
-        docs_parts = []
+        docs_parts: list[str] = []
         for name, content in docs_content.items():
             docs_parts.append(f"""<documentation name="{name}">
 {content}
@@ -93,11 +95,11 @@ Guidelines:
 
     async def _call_api(
         self,
-        messages: list[dict],
-        tools: list[dict] | None = None,
-    ) -> dict:
+        messages: list[ChatMessage],
+        tools: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
         """Make a call to the OpenRouter API."""
-        payload: dict = {
+        payload: dict[str, Any] = {
             "model": self.config.model.name,
             "messages": messages,
             "max_tokens": self.config.model.max_tokens,
@@ -121,7 +123,7 @@ Guidelines:
 
     async def select_docs(self, user_question: str) -> list[str]:
         """Use the LLM to select relevant docs for the user's question."""
-        messages = [
+        messages: list[ChatMessage] = [
             {"role": "system", "content": self._get_system_prompt_for_doc_selection()},
             {"role": "user", "content": user_question},
         ]
@@ -135,7 +137,7 @@ Guidelines:
         tool_calls = message.get("tool_calls", [])
         for tool_call in tool_calls:
             if tool_call.get("function", {}).get("name") == "select_docs":
-                args = json.loads(tool_call["function"]["arguments"])
+                args: dict[str, Any] = json.loads(tool_call["function"]["arguments"])
                 return args.get("docs", [])
 
         # Fallback: return all docs if no tool call
@@ -143,13 +145,16 @@ Guidelines:
 
     async def answer_question(
         self,
-        messages: list[dict],
+        messages: list[ChatMessage],
         docs_content: dict[str, str],
     ) -> LLMResponse:
         """Answer a question with the loaded documentation context."""
         system_prompt = self._get_system_prompt_for_answering(docs_content)
 
-        api_messages = [{"role": "system", "content": system_prompt}, *messages]
+        api_messages: list[ChatMessage] = [
+            {"role": "system", "content": system_prompt},
+            *messages,
+        ]
 
         result = await self._call_api(api_messages)
 
