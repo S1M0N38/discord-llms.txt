@@ -485,7 +485,7 @@ async def test_send_short_message_not_split(
 
     # Should send exactly one message
     assert mock_channel.send.call_count == 1
-    mock_channel.send.assert_called_once_with(short_content)
+    mock_channel.send.assert_called_once_with(short_content, suppress_embeds=True)
 
 
 async def test_send_long_message_large_code_as_file(
