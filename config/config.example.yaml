@@ -22,6 +22,18 @@ bot:
   # IMPORTANT: Keep this secret! Never share or commit this token.
   token: YOUR_DISCORD_BOT_TOKEN_HERE
 
+  # REQUIRED: Channel filtering (empty list = all channels)
+  # If empty, bot responds to mentions in ALL channels
+  # If specified, bot ONLY responds to mentions in these channels
+  # To get a channel ID: Right-click channel in Discord > Copy Channel ID
+  # (requires Developer Mode enabled in Discord Settings > App Settings > Advanced)
+  channels: []
+
+  # Example: Only respond in two specific channels
+  # channels:
+  #   - 1234567890123456789
+  #   - 9876543210987654321
+
 # =============================================================================
 # Documentation Sources
 # =============================================================================

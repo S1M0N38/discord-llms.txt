@@ -45,6 +45,15 @@ class DocsBot(discord.Client):
                 await self._handle_thread_message(message)
                 return
 
+        # Channel filtering for mentions
+        # If channels list is specified and non-empty, check if current channel is allowed
+        if (
+            self.config.bot.channels
+            and message.channel.id not in self.config.bot.channels
+        ):
+            # Silently ignore - bot is not configured for this channel
+            return
+
         # Check if the bot is mentioned in a non-thread channel
         if self.user in message.mentions:
             await self._handle_mention(message)
