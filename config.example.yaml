@@ -1,0 +1,34 @@
+# Discord LLMs Bot Configuration
+
+bot:
+  name: docs-helper
+  token: ${DISCORD_BOT_TOKEN} # Your Discord bot token
+
+docs:
+  - anthropic-sdk:
+      summary: |
+        The Anthropic SDK documentation. Covers installation, authentication,
+        making API calls, streaming responses, tool use, and error handling
+        for the official Python and TypeScript SDKs.
+      url: https://raw.githubusercontent.com/anthropics/anthropic-sdk-python/main/llms.txt
+
+  - claude-code:
+      summary: |
+        Claude Code CLI tool documentation. Covers installation, configuration,
+        slash commands, hooks, MCP servers, IDE integrations, and building
+        custom agents with the Claude Agent SDK.
+      url: https://raw.githubusercontent.com/anthropics/claude-code/main/llms-full.txt
+
+  - pydantic:
+      summary: |
+        Pydantic documentation for data validation using Python type hints.
+        Covers models, fields, validators, serialization, settings management,
+        and integration with other frameworks.
+      url: https://raw.githubusercontent.com/pydantic/pydantic/main/llms.txt
+
+model:
+  base_url: https://openrouter.ai/api/v1
+  name: anthropic/claude-sonnet-4
+  api_key: ${OPENROUTER_API_KEY} # Your OpenRouter API key
+  max_tokens: 4096
+  temperature: 0.7
