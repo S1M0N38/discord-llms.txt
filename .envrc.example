@@ -11,10 +11,3 @@
 # Python-specific variables
 export PYTHONUNBUFFERED="1"
 export PYTHONPATH="${PWD}/src:${PYTHONPATH}"
-
-# Example: Django settings module
-# export DJANGO_SETTINGS_MODULE="myproject.settings.local"
-
-# Example: Flask app
-# export FLASK_APP="myapp:create_app()"
-# export FLASK_ENV="development"

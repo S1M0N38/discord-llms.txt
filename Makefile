@@ -12,7 +12,7 @@ RESET  := \033[0m
 PRINT = printf "%b\n"
 
 help: ## Show this help message
-	@$(PRINT) "$(BLUE)python-template Makefile$(RESET)"
+	@$(PRINT) "$(BLUE)discord-llms Makefile$(RESET)"
 	@$(PRINT) ""
 	@$(PRINT) "$(YELLOW)Available targets:$(RESET)"
 	@printf "  $(GREEN)%-18s$(RESET) %s\n" "help"      "Show this help message"
@@ -24,7 +24,7 @@ help: ## Show this help message
 	@printf "  $(GREEN)%-18s$(RESET) %s\n" "test"      "Run tests"
 	@printf "  $(GREEN)%-18s$(RESET) %s\n" "all"       "Run code quality checks and tests"
 
-install: ## Install python_template and all dependencies
+install: ## Install discord-llms and all dependencies
 	@$(PRINT) "$(YELLOW)Installing all dependencies...$(RESET)"
 	@uv sync --group dev --group test
 
