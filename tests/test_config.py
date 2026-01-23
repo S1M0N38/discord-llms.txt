@@ -4,7 +4,10 @@ import os
 import tempfile
 from pathlib import Path
 
-from discord_llms.config import Config, load_config
+import pytest
+from pydantic import ValidationError
+
+from discord_llms.config import Config, DocConfig, load_config
 
 
 def test_load_config() -> None:
@@ -118,3 +121,22 @@ model:
         assert len(config.bot.channels) == 2
 
     os.unlink(f.name)
+
+
+def test_doc_config_requires_valid_url() -> None:
+    """Test that DocConfig rejects empty or invalid URLs."""
+    # Empty URL should fail
+    with pytest.raises(ValidationError):
+        DocConfig(name="test", summary="test", url="")
+
+    # Non-HTTP URL should fail
+    with pytest.raises(ValidationError):
+        DocConfig(name="test", summary="test", url="not-a-url")
+
+    # Valid HTTP URL should work
+    doc = DocConfig(name="test", summary="test", url="https://example.com/docs.txt")
+    assert doc.url == "https://example.com/docs.txt"
+
+    # Valid HTTP (non-HTTPS) URL should also work
+    doc = DocConfig(name="test", summary="test", url="http://example.com/docs.txt")
+    assert doc.url == "http://example.com/docs.txt"
