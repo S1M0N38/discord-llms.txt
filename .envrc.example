@@ -4,9 +4,6 @@
 # Load the virtual environment
 source .venv/bin/activate
 
-# Discord Token
-export DISCORD_BOT_TOKEN=...
-
 # Python-specific variables
 export PYTHONUNBUFFERED="1"
 export PYTHONPATH="${PWD}/src:${PYTHONPATH}"
