@@ -51,9 +51,9 @@ typecheck: ## Run typecheckers
 quality: lint typecheck format ## Run code quality checks
 	@$(PRINT) "$(GREEN)✓ All checks completed$(RESET)"
 
-test: ## Run tests
-	@$(PRINT) "$(YELLOW)Running Python tests...$(RESET)"
-	@uv run pytest
+test: ## Run tests with coverage
+	@$(PRINT) "$(YELLOW)Running Python tests with coverage...$(RESET)"
+	@uv run pytest --cov=src/discord_llms --cov-report=term-missing --cov-report=html --cov-report=xml
 
 all: lint format typecheck test ## Run code quality checks and tests
 	@$(PRINT) "$(GREEN)✓ All checks completed$(RESET)"
