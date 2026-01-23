@@ -1,22 +1,9 @@
 """Configuration loading and validation."""
 
-import os
-import re
 from pathlib import Path
 
 import yaml
 from pydantic import BaseModel
-
-
-def expand_env_vars(value: str) -> str:
-    """Expand environment variables in a string."""
-    pattern = re.compile(r"\$\{([^}]+)\}")
-
-    def replace(match: re.Match[str]) -> str:
-        env_var = match.group(1)
-        return os.environ.get(env_var, match.group(0))
-
-    return pattern.sub(replace, value)
 
 
 class BotConfig(BaseModel):
@@ -52,31 +39,10 @@ class Config(BaseModel):
     model: ModelConfig
 
 
-def _expand_env_in_dict(d: dict) -> dict:
-    """Recursively expand environment variables in dict values."""
-    result = {}
-    for key, value in d.items():
-        if isinstance(value, str):
-            result[key] = expand_env_vars(value)
-        elif isinstance(value, dict):
-            result[key] = _expand_env_in_dict(value)
-        elif isinstance(value, list):
-            result[key] = [
-                _expand_env_in_dict(item) if isinstance(item, dict) else item
-                for item in value
-            ]
-        else:
-            result[key] = value
-    return result
-
-
 def load_config(path: Path) -> Config:
     """Load configuration from a YAML file."""
     with path.open() as f:
         data = yaml.safe_load(f)
-
-    # Expand environment variables
-    data = _expand_env_in_dict(data)
 
     # Transform docs list format from YAML
     docs = []
