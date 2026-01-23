@@ -24,7 +24,7 @@ def _validate_no_unexpanded_vars(value: str, field_name: str) -> str:
     Raises:
         ValueError: If the value contains unexpanded environment variables
     """
-    if ENV_VAR_PATTERN.match(value):
+    if ENV_VAR_PATTERN.search(value):
         msg = (
             f"{field_name} contains unexpanded environment variable: {value}. "
             "Please ensure the environment variable is set."

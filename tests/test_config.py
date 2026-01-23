@@ -180,3 +180,34 @@ model:
         assert "unexpanded environment variable" in error_msg.lower()
 
     os.unlink(f.name)
+
+
+def test_load_config_with_unexpanded_var_in_middle():
+    """Test that unexpanded vars anywhere in value are detected."""
+    config_content = """
+bot:
+  name: test-bot
+  token: prefix-${MISSING_TOKEN}-suffix
+
+docs:
+  - test-doc:
+      summary: Test summary
+      url: https://example.com/docs.txt
+
+model:
+  name: test-model
+  api_key: test-key
+"""
+
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
+        f.write(config_content)
+        f.flush()
+
+        with pytest.raises(ValidationError) as exc_info:
+            load_config(Path(f.name))
+
+        error_msg = str(exc_info.value)
+        assert "unexpanded environment variable" in error_msg.lower()
+        assert "prefix-${MISSING_TOKEN}-suffix" in error_msg
+
+    os.unlink(f.name)
