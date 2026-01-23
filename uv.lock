@@ -291,7 +291,7 @@ wheels = [
 
 [[package]]
 name = "discord-llms"
-version = "0.1.0"
+version = "0.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "discord-py" },
@@ -323,7 +323,7 @@ requires-dist = [
     { name = "discord-py", specifier = ">=2.4" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "pydantic", specifier = ">=2.10" },
-    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "pyyaml", specifier = ">=6" },
 ]
 
 [package.metadata.requires-dev]
