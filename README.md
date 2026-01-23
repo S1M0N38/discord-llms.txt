@@ -21,84 +21,71 @@ A Discord bot that uses LLMs to help users with project documentation. Point it 
 
 ## Installation
 
-```bash
-# Using uv (recommended)
-uv pip install discord-llms
+Install [uv](https://docs.astral.sh/uv/):
 
-# Or from source
-git clone https://github.com/S1M0N38/discord-llms.txt
-cd discord-llms.txt
-uv sync
+**Linux/Mac:**
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+**Windows (PowerShell):**
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
 ## Configuration
 
-Create your configuration file from the example:
+### Configuration File
+
+Download the example configuration file:
+
+**Linux/Mac:**
 
 ```bash
-cp config/config.example.yaml config/config.yaml
+curl -o config.yaml https://raw.githubusercontent.com/S1M0N38/discord-llms.txt/main/config/config.example.yaml
 ```
 
-Then edit `config/config.yaml` with your credentials:
+**Windows (PowerShell):**
 
-```yaml
-bot:
-  name: docs-helper
-  token: YOUR_DISCORD_BOT_TOKEN_HERE  # Get from Discord Developer Portal
-
-docs:
-  - anthropic-sdk:
-      summary: |
-        The Anthropic SDK documentation. Covers installation, authentication,
-        making API calls, streaming responses, tool use, and error handling.
-      url: https://raw.githubusercontent.com/anthropics/anthropic-sdk-python/main/llms.txt
-
-  - pydantic:
-      summary: |
-        Pydantic documentation for data validation using Python type hints.
-      url: https://raw.githubusercontent.com/pydantic/pydantic/main/llms.txt
-
-model:
-  base_url: https://openrouter.ai/api/v1  # Any OpenAI-compatible API endpoint
-  name: anthropic/claude-sonnet-4          # Provider-specific model name
-  api_key: YOUR_API_KEY_HERE               # Get from your API provider
-  max_tokens: 4096
-  temperature: 0.7
+```powershell
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/S1M0N38/discord-llms.txt/main/config/config.example.yaml -OutFile config.yaml
 ```
 
-**Note**: Config files in `config/*.yaml` are automatically gitignored to protect your secrets. See `config/config.example.yaml` for comprehensive comments and examples of different API providers (OpenAI, Anthropic, local LLMs, etc.).
-
-## Usage
-
-```bash
-# Run with default config file (config/config.yaml)
-discord-llms
-
-# Or specify a custom config file
-discord-llms --config path/to/your-config.yaml
-```
-
-## Discord Bot Setup
+### Discord Bot Setup
 
 1. Go to [Discord Developer Portal](https://discord.com/developers/applications)
 1. Create a new application
 1. Go to "Bot" section and create a bot
 1. Enable "Message Content Intent" under Privileged Gateway Intents
-1. Copy the bot token and add it to `config/config.yaml` under `bot.token`
+1. Copy the bot token (you'll add it to the config file in the next step)
 1. Go to "OAuth2" > "URL Generator"
 1. Select scopes: `bot`
 1. Select permissions: `Send Messages`, `Create Public Threads`, `Send Messages in Threads`, `Read Message History`
 1. Use the generated URL to invite the bot to your server
 
-## Development
+### LLM Provider Setup
+
+The bot needs an LLM API to function. Get an API key from one of these providers:
+
+- **OpenRouter**: [https://openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) (recommended - supports multiple models including Claude)
+- **OpenAI**: [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys)
+
+Any OpenAI-compatible API works. You can also use local LLMs with tools like Ollama or LM Studio.
+
+### Edit Configuration
+
+Now edit `config.yaml` with your credentials:
+
+1. Set `bot.token` to your Discord bot token (from Discord Bot Setup)
+1. Set `model.api_key` to your LLM provider API key (from LLM Provider Setup)
+1. Optionally customize `model.base_url` and `model.name` for your provider
+
+See the comprehensive comments in `config.yaml` for all available options and examples.
+
+## Usage
 
 ```bash
-# Install all dependencies
-make install
-
-# Run quality checks
-make all
-
-# Run tests
-make test
+uvx discord-llms --config config.yaml
 ```
