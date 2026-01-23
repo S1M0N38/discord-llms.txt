@@ -7,7 +7,7 @@ A Discord bot that uses LLMs to help users with project documentation. Point it 
 - **Thread-based conversations**: Each question starts a new thread for focused discussion
 - **Smart document selection**: LLM automatically selects relevant documentation for each question
 - **Multi-doc support**: Configure multiple documentation sources with summaries
-- **OpenRouter integration**: Use any LLM available on OpenRouter
+- **OpenAI-compatible API support**: Use any OpenAI-compatible provider (OpenRouter, OpenAI, Anthropic, local LLMs, etc.)
 - **Tool calling**: Uses LLM tool calling to intelligently select documentation
 
 ## How it works
@@ -33,12 +33,18 @@ uv sync
 
 ## Configuration
 
-Create a `config.yaml` file:
+Create your configuration file from the example:
+
+```bash
+cp config/config.example.yaml config/config.yaml
+```
+
+Then edit `config/config.yaml` with your credentials:
 
 ```yaml
 bot:
   name: docs-helper
-  token: your-discord-bot-token
+  token: YOUR_DISCORD_BOT_TOKEN_HERE  # Get from Discord Developer Portal
 
 docs:
   - anthropic-sdk:
@@ -53,19 +59,23 @@ docs:
       url: https://raw.githubusercontent.com/pydantic/pydantic/main/llms.txt
 
 model:
-  base_url: https://openrouter.ai/api/v1
-  name: anthropic/claude-sonnet-4
-  api_key: your-openrouter-api-key
+  base_url: https://openrouter.ai/api/v1  # Any OpenAI-compatible API endpoint
+  name: anthropic/claude-sonnet-4          # Provider-specific model name
+  api_key: YOUR_API_KEY_HERE               # Get from your API provider
   max_tokens: 4096
   temperature: 0.7
 ```
 
-See `config.example.yaml` for a complete example.
+**Note**: Config files in `config/*.yaml` are automatically gitignored to protect your secrets. See `config/config.example.yaml` for comprehensive comments and examples of different API providers (OpenAI, Anthropic, local LLMs, etc.).
 
 ## Usage
 
 ```bash
-discord-llms config.yaml
+# Run with default config file (config/config.yaml)
+discord-llms
+
+# Or specify a custom config file
+discord-llms --config path/to/your-config.yaml
 ```
 
 ## Discord Bot Setup
@@ -74,31 +84,11 @@ discord-llms config.yaml
 1. Create a new application
 1. Go to "Bot" section and create a bot
 1. Enable "Message Content Intent" under Privileged Gateway Intents
-1. Copy the bot token to your config
+1. Copy the bot token and add it to `config/config.yaml` under `bot.token`
 1. Go to "OAuth2" > "URL Generator"
 1. Select scopes: `bot`
 1. Select permissions: `Send Messages`, `Create Public Threads`, `Send Messages in Threads`, `Read Message History`
 1. Use the generated URL to invite the bot to your server
-
-## Environment Variables
-
-You can use environment variable references in your config:
-
-```yaml
-bot:
-  token: ${DISCORD_BOT_TOKEN}
-
-model:
-  api_key: ${OPENROUTER_API_KEY}
-```
-
-Then set the environment variables before running:
-
-```bash
-export DISCORD_BOT_TOKEN="your-token"
-export OPENROUTER_API_KEY="your-key"
-discord-llms config.yaml
-```
 
 ## Development
 
