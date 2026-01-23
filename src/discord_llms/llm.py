@@ -5,28 +5,42 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
+from jinja2 import Environment, PackageLoader
+from openai import AsyncOpenAI
+from openai._types import NOT_GIVEN
+from openai.types.chat import ChatCompletion
 
 from discord_llms.config import Config, DocConfig
 from discord_llms.types import ChatMessage
 
-SELECT_DOCS_TOOL = {
-    "type": "function",
-    "function": {
-        "name": "select_docs",
-        "description": "Select which documentation sources are relevant to answer the user's question",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "docs": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": "List of documentation names to include in the context",
-                }
+# Jinja2 environment for loading prompt templates
+_jinja_env = Environment(
+    loader=PackageLoader("discord_llms", "templates"),
+    autoescape=False,  # Plain text prompts, not HTML
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "select_docs",
+            "description": "Select which documentation sources are relevant to answer the user's question",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "docs": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "List of documentation names to include in the context",
+                    }
+                },
+                "required": ["docs"],
             },
-            "required": ["docs"],
         },
-    },
-}
+    }
+]
 
 
 @dataclass
@@ -34,7 +48,6 @@ class LLMResponse:
     """Response from the LLM."""
 
     content: str
-    thinking: str | None = None
     tool_call: dict[str, Any] | None = None
 
 
@@ -43,83 +56,48 @@ class LLMClient:
 
     def __init__(self, config: Config) -> None:
         self.config: Config = config
+        self.openai_client: AsyncOpenAI = AsyncOpenAI(
+            api_key=config.model.api_key,
+            base_url=config.model.base_url,
+            timeout=120.0,
+        )
+        # Keep httpx client for doc fetching only
         self.http_client: httpx.AsyncClient = httpx.AsyncClient(timeout=120.0)
 
     async def close(self) -> None:
-        """Close the HTTP client."""
+        """Close the HTTP clients."""
+        await self.openai_client.close()
         await self.http_client.aclose()
-
-    def _build_docs_context(self) -> str:
-        """Build the documentation context for the system prompt."""
-        parts: list[str] = ["Here are some docs that user can ask about:\n"]
-        for i, doc in enumerate(self.config.docs, 1):
-            parts.append(f"""<docs-{i}>
-  <docs-name>{doc.name}</docs-name>
-  <docs-summary>{doc.summary}</docs-summary>
-</docs-{i}>""")
-        return "\n".join(parts)
 
     def _get_system_prompt_for_doc_selection(self) -> str:
         """Get the system prompt for document selection."""
-        docs_context = self._build_docs_context()
-        return f"""You are a helpful documentation assistant. Your job is to help users find answers in project documentation.
-
-{docs_context}
-
-When a user asks a question:
-1. Think about which documentation sources would be most relevant to answer their question
-2. Use the select_docs tool to select the relevant documentation sources
-3. You may select multiple docs if the question spans multiple topics
-
-Always use the select_docs tool to indicate which documentation to load."""
+        template = _jinja_env.get_template("doc_selection.md.jinja")
+        return template.render(docs=self.config.docs)
 
     def _get_system_prompt_for_answering(self, docs_content: dict[str, str]) -> str:
         """Get the system prompt for answering with loaded docs."""
-        docs_parts: list[str] = []
-        for name, content in docs_content.items():
-            docs_parts.append(f"""<documentation name="{name}">
-{content}
-</documentation>""")
-
-        docs_str = "\n\n".join(docs_parts)
-
-        return f"""You are a helpful documentation assistant. Answer the user's question based on the documentation provided below.
-
-{docs_str}
-
-Guidelines:
-- Be concise and helpful
-- Reference specific parts of the documentation when relevant
-- If the documentation doesn't contain the answer, say so clearly
-- Use code examples from the docs when appropriate"""
+        template = _jinja_env.get_template("answer_question.md.jinja")
+        return template.render(docs_content=docs_content)
 
     async def _call_api(
         self,
         messages: list[ChatMessage],
         tools: list[dict[str, Any]] | None = None,
-    ) -> dict[str, Any]:
-        """Make a call to the OpenRouter API."""
-        payload: dict[str, Any] = {
-            "model": self.config.model.name,
-            "messages": messages,
-            "max_tokens": self.config.model.max_tokens,
-            "temperature": self.config.model.temperature,
-        }
-
-        if tools:
-            payload["tools"] = tools
-            payload["tool_choice"] = "auto"
-
-        response = await self.http_client.post(
-            f"{self.config.model.base_url}/chat/completions",
-            headers={
-                "Authorization": f"Bearer {self.config.model.api_key}",
-                "Content-Type": "application/json",
-            },
-            json=payload,
+    ) -> ChatCompletion:
+        """Make a call to the OpenAI-compatible API."""
+        # Get extra params from config (everything except base_url, name, api_key)
+        extra_params = (
+            dict(self.config.model.model_extra) if self.config.model.model_extra else {}
         )
-        response.raise_for_status()
-        return response.json()
+
+        response = await self.openai_client.chat.completions.create(
+            model=self.config.model.name,
+            messages=messages,
+            tools=tools if tools else NOT_GIVEN,
+            tool_choice="auto" if tools else NOT_GIVEN,
+            **extra_params,
+        )
+        return response
 
     async def select_docs(self, user_question: str) -> list[str]:
         """Use the LLM to select relevant docs for the user's question."""
@@ -128,16 +106,15 @@ Guidelines:
             {"role": "user", "content": user_question},
         ]
 
-        result = await self._call_api(messages, tools=[SELECT_DOCS_TOOL])
+        result = await self._call_api(messages, tools=TOOLS)
 
-        choice = result.get("choices", [{}])[0]
-        message = choice.get("message", {})
+        choice = result.choices[0]
+        tool_calls = choice.message.tool_calls or []
 
-        # Check for tool calls
-        tool_calls = message.get("tool_calls", [])
         for tool_call in tool_calls:
-            if tool_call.get("function", {}).get("name") == "select_docs":
-                args: dict[str, Any] = json.loads(tool_call["function"]["arguments"])
+            function = getattr(tool_call, "function", None)
+            if function and getattr(function, "name", None) == "select_docs":
+                args: dict[str, Any] = json.loads(function.arguments)
                 return args.get("docs", [])
 
         # Fallback: return all docs if no tool call
@@ -158,9 +135,7 @@ Guidelines:
 
         result = await self._call_api(api_messages)
 
-        choice = result.get("choices", [{}])[0]
-        message = choice.get("message", {})
-        content = message.get("content", "")
+        content = result.choices[0].message.content or ""
 
         return LLMResponse(content=content)
 
