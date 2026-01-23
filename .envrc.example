@@ -2,11 +2,10 @@
 # Copy this file to .envrc and fill in your actual values.
 
 # Load the virtual environment
-# source .venv/bin/activate
+source .venv/bin/activate
 
-# Example environment variables:
-# export MY_VARIABLE="some_value"
-# export ANOTHER_VARIABLE="another_value"
+# Discord Token
+export DISCORD_BOT_TOKEN=...
 
 # Python-specific variables
 export PYTHONUNBUFFERED="1"
