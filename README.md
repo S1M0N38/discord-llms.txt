@@ -90,7 +90,7 @@ See the comprehensive comments in `config.yaml` for all available options and ex
 uvx discord-llms --config config.yaml
 ```
 
-## Docker
+## Deploy (Docker)
 
 Build and export an image with your config baked in:
 
