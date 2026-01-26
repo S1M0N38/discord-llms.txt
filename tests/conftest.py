@@ -1,13 +1,15 @@
 """Shared test fixtures for discord-llms tests."""
 
 import json
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
 
-from discord_llms.config import BotConfig, Config, DocConfig, ModelConfig
+from discord_llms.config import BotConfig, Config, DocConfig, LoggingConfig, ModelConfig
+from discord_llms.logger import NullLogger
 
 # =============================================================================
 # Configuration Fixtures
@@ -70,6 +72,31 @@ def test_config_all_channels(sample_docs: list[DocConfig]) -> Config:
             base_url="https://api.openai.com/v1",
         ),
     )
+
+
+@pytest.fixture
+def test_config_with_logging(sample_docs: list[DocConfig], tmp_path: Path) -> Config:
+    """Config with logging enabled."""
+    return Config(
+        bot=BotConfig(
+            name="test-bot",
+            token="test-token-12345",
+            channels=[123456789, 987654321],
+        ),
+        docs=sample_docs,
+        model=ModelConfig(
+            name="gpt-4o-mini",
+            api_key="sk-test-key-12345",
+            base_url="https://api.openai.com/v1",
+        ),
+        logging=LoggingConfig(enabled=True, directory=tmp_path / "logs"),
+    )
+
+
+@pytest.fixture
+def null_logger() -> NullLogger:
+    """A NullLogger instance for testing."""
+    return NullLogger()
 
 
 # =============================================================================

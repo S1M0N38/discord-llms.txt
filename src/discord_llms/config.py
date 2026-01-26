@@ -46,12 +46,20 @@ class ModelConfig(BaseModel):
     api_key: str
 
 
+class LoggingConfig(BaseModel):
+    """Conversation logging configuration."""
+
+    enabled: bool = False
+    directory: Path = Path("logs")
+
+
 class Config(BaseModel):
     """Main configuration."""
 
     bot: BotConfig
     docs: list[DocConfig]
     model: ModelConfig
+    logging: LoggingConfig = LoggingConfig()
 
 
 def load_config(path: Path) -> Config:
@@ -73,8 +81,13 @@ def load_config(path: Path) -> Config:
                         )
                     )
 
+    # Parse logging config (optional section)
+    logging_data = data.get("logging", {})
+    logging_config = LoggingConfig(**logging_data) if logging_data else LoggingConfig()
+
     return Config(
         bot=BotConfig(**data.get("bot", {})),
         docs=docs,
         model=ModelConfig(**data.get("model", {})),
+        logging=logging_config,
     )
