@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install lint format typecheck quality test all
+.PHONY: help install lint format typecheck quality test all export
 
 # Colors (ANSI)
 YELLOW := \033[33m
@@ -10,6 +10,16 @@ RESET  := \033[0m
 
 # Print helper
 PRINT = printf "%b\n"
+
+TAG ?= latest
+CONFIG ?= config/config.example.yaml
+
+ifneq ($(filter export,$(MAKECMDGOALS)),)
+  ifneq ($(word 2,$(MAKECMDGOALS)),)
+    CONFIG := $(word 2,$(MAKECMDGOALS))
+    $(eval $(CONFIG):;@:)
+  endif
+endif
 
 help: ## Show this help message
 	@$(PRINT) "$(BLUE)discord-llms Makefile$(RESET)"
@@ -23,6 +33,7 @@ help: ## Show this help message
 	@printf "  $(GREEN)%-18s$(RESET) %s\n" "quality"   "Run code quality checks"
 	@printf "  $(GREEN)%-18s$(RESET) %s\n" "test"      "Run tests"
 	@printf "  $(GREEN)%-18s$(RESET) %s\n" "all"       "Run code quality checks and tests"
+	@printf "  $(GREEN)%-18s$(RESET) %s\n" "export"    "Build Docker image and export tarball"
 
 install: ## Install discord-llms and all dependencies
 	@$(PRINT) "$(YELLOW)Installing all dependencies...$(RESET)"
@@ -57,3 +68,11 @@ test: ## Run tests with coverage
 
 all: lint format typecheck test ## Run code quality checks and tests
 	@$(PRINT) "$(GREEN)✓ All checks completed$(RESET)"
+
+export: ## Build Docker image and export a tarball
+	@$(PRINT) "$(YELLOW)Building Docker image...$(RESET)"
+	@rm -f discord-llms-$(TAG).tar
+	@docker build --no-cache --pull --build-arg CONFIG_PATH=$(CONFIG) -t discord-llms:$(TAG) .
+	@$(PRINT) "$(YELLOW)Saving Docker image...$(RESET)"
+	@docker save -o discord-llms-$(TAG).tar discord-llms:$(TAG)
+	@$(PRINT) "$(GREEN)✓ Exported discord-llms-$(TAG).tar$(RESET)"
