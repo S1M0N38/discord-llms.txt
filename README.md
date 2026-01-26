@@ -89,3 +89,34 @@ See the comprehensive comments in `config.yaml` for all available options and ex
 ```bash
 uvx discord-llms --config config.yaml
 ```
+
+## Docker
+
+Build and export an image with your config baked in:
+
+```bash
+make export CONFIG=path/to/config.yaml TAG=latest
+```
+
+You can also pass the config path positionally:
+
+```bash
+make export path/to/config.yaml TAG=latest
+```
+
+This creates `discord-llms-<tag>.tar`. Treat it as sensitive because it contains your secrets.
+
+Load the image:
+
+```bash
+docker load -i discord-llms-latest.tar
+```
+
+Run it (logs persisted host):
+
+```bash
+docker run -d --name discord-llms \
+  --restart unless-stopped \
+  -v /volume1/docker/discord-llms/logs:/app/logs \
+  discord-llms:latest
+```
