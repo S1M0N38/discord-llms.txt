@@ -177,3 +177,9 @@ cython_debug/
 # Config files with secrets
 config/*.yaml
 !config/config.example.yaml
+
+# Logs
+logs/*.jsonl
+
+# Exported docker images
+*.tar
