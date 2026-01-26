@@ -132,3 +132,22 @@ model:
   #   route: "fallback"           # Fallback routing
   #   provider:                   # Provider preferences
   #     order: ["Anthropic"]
+
+# =============================================================================
+# Conversation Logging (Optional)
+# =============================================================================
+# Log all LLM interactions to JSONL files for analytics and debugging.
+# Each day creates a new file: logs/YYYY-MM-DD.jsonl
+#
+# Log entries include:
+#   - event_type: "doc_selection" or "answer"
+#   - Discord metadata: thread_id, user_id, username, guild_id, channel_id
+#   - LLM details: model, request_messages, response, token_usage
+#   - Performance: latency_ms
+logging:
+  # Enable conversation logging (default: false)
+  enabled: false
+
+  # Directory for log files (default: logs)
+  # Created automatically if it doesn't exist
+  directory: logs

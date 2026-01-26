@@ -11,7 +11,7 @@ from openai._types import NOT_GIVEN
 from openai.types.chat import ChatCompletion
 
 from discord_llms.config import Config, DocConfig
-from discord_llms.types import ChatMessage
+from discord_llms.types import ChatMessage, TokenUsage
 
 # Jinja2 environment for loading prompt templates
 _jinja_env = Environment(
@@ -44,11 +44,20 @@ TOOLS: list[dict[str, Any]] = [
 
 
 @dataclass
+class DocSelectionResult:
+    """Result from document selection."""
+
+    selected_docs: list[str]
+    token_usage: TokenUsage | None = None
+
+
+@dataclass
 class LLMResponse:
     """Response from the LLM."""
 
     content: str
     tool_call: dict[str, Any] | None = None
+    token_usage: TokenUsage | None = None
 
 
 class LLMClient:
@@ -109,7 +118,17 @@ class LLMClient:
         )
         return response
 
-    async def select_docs(self, user_question: str) -> list[str]:
+    def _extract_token_usage(self, result: ChatCompletion) -> TokenUsage | None:
+        """Extract token usage from a ChatCompletion response."""
+        if result.usage is None:
+            return None
+        return TokenUsage(
+            prompt_tokens=result.usage.prompt_tokens,
+            completion_tokens=result.usage.completion_tokens,
+            total_tokens=result.usage.total_tokens,
+        )
+
+    async def select_docs(self, user_question: str) -> DocSelectionResult:
         """Use the LLM to select relevant docs for the user's question."""
         system_prompt, assistant_prefill = self._get_doc_selection_prompts()
 
@@ -120,6 +139,7 @@ class LLMClient:
         ]
 
         result = await self._call_api(messages, tools=TOOLS)
+        token_usage = self._extract_token_usage(result)
 
         choice = result.choices[0]
         tool_calls = choice.message.tool_calls or []
@@ -128,10 +148,16 @@ class LLMClient:
             function = getattr(tool_call, "function", None)
             if function and getattr(function, "name", None) == "select_docs":
                 args: dict[str, Any] = json.loads(function.arguments)
-                return args.get("docs", [])
+                return DocSelectionResult(
+                    selected_docs=args.get("docs", []),
+                    token_usage=token_usage,
+                )
 
         # Fallback: return all docs if no tool call
-        return [doc.name for doc in self.config.docs]
+        return DocSelectionResult(
+            selected_docs=[doc.name for doc in self.config.docs],
+            token_usage=token_usage,
+        )
 
     async def answer_question(
         self,
@@ -148,10 +174,11 @@ class LLMClient:
         ]
 
         result = await self._call_api(api_messages)
+        token_usage = self._extract_token_usage(result)
 
         content = result.choices[0].message.content or ""
 
-        return LLMResponse(content=content)
+        return LLMResponse(content=content, token_usage=token_usage)
 
     def get_doc_by_name(self, name: str) -> DocConfig | None:
         """Get a document config by name."""

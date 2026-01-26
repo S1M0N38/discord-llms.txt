@@ -3,13 +3,20 @@
 import io
 import logging
 import re
+import time
+from datetime import UTC, datetime
 
 import discord
 from discord.ext import commands
 
 from discord_llms.config import Config
-from discord_llms.llm import LLMClient
-from discord_llms.types import MessageSegment, ThreadContext
+from discord_llms.llm import DocSelectionResult, LLMClient, LLMResponse
+from discord_llms.logger import (
+    ConversationLogger,
+    JSONLConversationLogger,
+    NullLogger,
+)
+from discord_llms.types import ChatMessage, LogEntry, MessageSegment, ThreadContext
 
 logger = logging.getLogger("discord_llms")
 
@@ -27,11 +34,74 @@ class DocsBot(discord.Client):
         self.llm: LLMClient = LLMClient(config)
         # Track active threads and their conversation history
         self.thread_contexts: dict[int, ThreadContext] = {}
+        # Initialize conversation logger
+        self.conversation_logger: ConversationLogger = (
+            JSONLConversationLogger(config.logging.directory)
+            if config.logging.enabled
+            else NullLogger()
+        )
 
     async def close(self) -> None:
         """Close the bot and cleanup resources."""
+        self.conversation_logger.close()
         await self.llm.close()
         await super().close()
+
+    def _log_doc_selection(
+        self,
+        message: discord.Message,
+        thread: discord.Thread,
+        question: str,
+        result: DocSelectionResult,
+        latency_ms: int,
+    ) -> None:
+        """Log a doc_selection event."""
+        entry: LogEntry = {
+            "timestamp": datetime.now(UTC).isoformat(),
+            "event_type": "doc_selection",
+            "thread_id": thread.id,
+            "user_id": message.author.id,
+            "username": message.author.name,
+            "guild_id": message.guild.id if message.guild else None,
+            "channel_id": message.channel.id,
+            "question": question,
+            "model": self.config.model.name,
+            "selected_docs": result.selected_docs,
+            "latency_ms": latency_ms,
+        }
+        if result.token_usage:
+            entry["token_usage"] = result.token_usage
+        self.conversation_logger.log(entry)
+
+    def _log_answer(
+        self,
+        message: discord.Message,
+        thread: discord.Thread,
+        question: str,
+        request_messages: list[ChatMessage],
+        response: LLMResponse,
+        docs_loaded: list[str],
+        latency_ms: int,
+    ) -> None:
+        """Log an answer event."""
+        entry: LogEntry = {
+            "timestamp": datetime.now(UTC).isoformat(),
+            "event_type": "answer",
+            "thread_id": thread.id,
+            "user_id": message.author.id,
+            "username": message.author.name,
+            "guild_id": message.guild.id if message.guild else None,
+            "channel_id": message.channel.id,
+            "question": question,
+            "model": self.config.model.name,
+            "request_messages": request_messages,
+            "response": response.content,
+            "docs_loaded": docs_loaded,
+            "latency_ms": latency_ms,
+        }
+        if response.token_usage:
+            entry["token_usage"] = response.token_usage
+        self.conversation_logger.log(entry)
 
     async def on_ready(self) -> None:
         """Called when the bot is ready."""
@@ -90,12 +160,23 @@ class DocsBot(discord.Client):
             "Let me find the relevant documentation...", suppress_embeds=True
         )
 
-        # Use LLM to select relevant docs
-        selected_doc_names = await self.llm.select_docs(content)
+        # Use LLM to select relevant docs (with timing)
+        start_time = time.perf_counter()
+        doc_selection = await self.llm.select_docs(content)
+        doc_selection_latency = int((time.perf_counter() - start_time) * 1000)
+
+        # Log doc selection
+        self._log_doc_selection(
+            message=message,
+            thread=thread,
+            question=content,
+            result=doc_selection,
+            latency_ms=doc_selection_latency,
+        )
 
         # Fetch the selected docs
         docs_content: dict[str, str] = {}
-        for doc_name in selected_doc_names:
+        for doc_name in doc_selection.selected_docs:
             doc = self.llm.get_doc_by_name(doc_name)
             if doc:
                 doc_content = await self.llm.fetch_doc_content(doc)
@@ -120,10 +201,24 @@ class DocsBot(discord.Client):
             "messages": [{"role": "user", "content": content}],
         }
 
-        # Get answer from LLM
+        # Get answer from LLM (with timing)
+        request_messages: list[ChatMessage] = [{"role": "user", "content": content}]
+        start_time = time.perf_counter()
         response = await self.llm.answer_question(
-            messages=[{"role": "user", "content": content}],
+            messages=request_messages,
             docs_content=docs_content,
+        )
+        answer_latency = int((time.perf_counter() - start_time) * 1000)
+
+        # Log answer
+        self._log_answer(
+            message=message,
+            thread=thread,
+            question=content,
+            request_messages=request_messages,
+            response=response,
+            docs_loaded=list(docs_content.keys()),
+            latency_ms=answer_latency,
         )
 
         # Store assistant response in history
@@ -152,11 +247,24 @@ class DocsBot(discord.Client):
 
         # Send typing indicator
         async with thread.typing():
-            # Get answer from LLM with full conversation history
+            # Get answer from LLM with full conversation history (with timing)
+            start_time = time.perf_counter()
             response = await self.llm.answer_question(
                 messages=context["messages"],
                 docs_content=context["docs"],
             )
+            answer_latency = int((time.perf_counter() - start_time) * 1000)
+
+        # Log answer
+        self._log_answer(
+            message=message,
+            thread=thread,
+            question=content,
+            request_messages=list(context["messages"]),
+            response=response,
+            docs_loaded=list(context["docs"].keys()),
+            latency_ms=answer_latency,
+        )
 
         # Store assistant response in history
         context["messages"].append({"role": "assistant", "content": response.content})

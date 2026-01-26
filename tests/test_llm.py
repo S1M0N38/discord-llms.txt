@@ -36,7 +36,9 @@ async def test_select_docs_returns_matching_slugs(
     try:
         result = await client.select_docs("How do I use the video API?")
 
-        assert result == ["mux-docs", "api-reference"]
+        assert result.selected_docs == ["mux-docs", "api-reference"]
+        assert result.token_usage is not None
+        assert result.token_usage["total_tokens"] == 120
         assert openai_mock.chat.completions.create.route.call_count == 1
     finally:
         await client.close()
@@ -54,7 +56,7 @@ async def test_select_docs_empty_selection(
     try:
         result = await client.select_docs("Something completely unrelated")
 
-        assert result == []
+        assert result.selected_docs == []
     finally:
         await client.close()
 
@@ -73,7 +75,7 @@ async def test_select_docs_single_doc(
     try:
         result = await client.select_docs("How do I get started?")
 
-        assert result == ["getting-started"]
+        assert result.selected_docs == ["getting-started"]
     finally:
         await client.close()
 
@@ -95,7 +97,7 @@ async def test_select_docs_fallback_when_no_tool_call(
 
         # Should return all doc names as fallback
         expected = [doc.name for doc in test_config.docs]
-        assert result == expected
+        assert result.selected_docs == expected
     finally:
         await client.close()
 
@@ -117,7 +119,7 @@ async def test_select_docs_handles_wrong_tool_name(
 
         # Should return all docs as fallback
         expected = [doc.name for doc in test_config.docs]
-        assert result == expected
+        assert result.selected_docs == expected
     finally:
         await client.close()
 
@@ -183,6 +185,8 @@ async def test_answer_question_with_context(
         )
 
         assert result.content == expected_answer
+        assert result.token_usage is not None
+        assert result.token_usage["total_tokens"] == 150
         assert openai_mock.chat.completions.create.route.call_count == 1
     finally:
         await client.close()
